@@ -139,6 +139,23 @@ static void rememberPacket(uint32_t hash, unsigned long nowMs)
     recentPackets[oldest].timestampMs = nowMs;
 }
 
+static bool shouldRelayPacket(const uint8_t *data, size_t length)
+{
+    if (length == 0)
+        return false;
+
+    unsigned long nowMs = millis();
+    uint32_t hash = fnv1aHash32(data, length);
+    if (wasPacketSeenRecently(hash, nowMs, 30000UL))
+    {
+        Serial.println(F("   ↻ Skipped repeat (duplicate seen via RF or MQTT)"));
+        return false;
+    }
+
+    rememberPacket(hash, nowMs);
+    return true;
+}
+
 // Function declarations
 void setupLoRa();
 void handleLoRaReceive();
@@ -240,8 +257,11 @@ void setup()
         // Set callback for MQTT -> LoRa messages
         mqttHandler->setMessageCallback([](const uint8_t *payload, size_t length)
                                         {
-            Serial.printf("Forwarding MQTT message to LoRa (%d bytes)\n", length);
-            sendLoRaPacket(payload, length); });
+            if (shouldRelayPacket(payload, length))
+            {
+                Serial.printf("Forwarding MQTT message to LoRa (%d bytes)\n", length);
+                sendLoRaPacket(payload, length);
+            } });
 
         if (mqttHandler->begin())
         {
@@ -530,6 +550,13 @@ void handleLoRaPacket(uint8_t *data, size_t length, int rssi, float snr)
     // Log to serial
     Serial.printf("\n📡 LoRa RX: %d bytes | RSSI: %d dBm | SNR: %.1f dB\n", length, rssi, snr);
 
+    // The same packet store is used for RF and MQTT ingress. Marking a new packet
+    // before forwarding prevents an RF/MQTT/RF ring from relaying it indefinitely.
+    if (!shouldRelayPacket(data, length))
+    {
+        return;
+    }
+
     // Print hex dump (first 32 bytes)
     Serial.print("   Data: ");
     for (size_t i = 0; i < min(length, (size_t)32); i++)
@@ -688,24 +715,13 @@ void handleLoRaPacket(uint8_t *data, size_t length, int rssi, float snr)
     // Optional: Repeat packet if configured as repeater
     // This is a simple repeater - just retransmit what we receive
     // In a real mesh implementation, you'd check hop count, routing, etc.
-    if (config.repeater.maxHops > 0 && length > 0)
+    if (config.repeater.broadcastEnabled && config.repeater.maxHops > 0 && length > 0)
     {
-        unsigned long nowMs = millis();
-        uint32_t h = fnv1aHash32(data, length);
-        if (!wasPacketSeenRecently(h, nowMs, 2000UL))
+        // Simple delay to avoid collisions
+        delay(random(100, 300));
+        if (sendLoRaPacket(data, length))
         {
-            // Simple delay to avoid collisions
-            delay(random(100, 300));
-            // Retransmit
-            if (sendLoRaPacket(data, length))
-            {
-                Serial.println("   ↻ Packet repeated");
-                rememberPacket(h, millis());
-            }
-        }
-        else
-        {
-            Serial.println("   ↻ Skipped repeat (duplicate seen recently)");
+            Serial.println("   ↻ Packet repeated");
         }
     }
 }
