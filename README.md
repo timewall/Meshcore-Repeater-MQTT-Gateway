@@ -605,7 +605,15 @@ Import this flow to visualize mesh traffic:
 - Heltec WiFi LoRa 32 V2 (`heltec_v2_mqtt`)
 - TTGO T-Beam SX1276 (`tbeam_sx1276`)
 - LilyGo LoRa32 V2.1 1.6 (`lilygo_lora32_v21`)
+- Seeed Studio XIAO ESP32S3 + LoRa32 SX1262 v1.1 (`xiao_esp32s3_sx1262`)
 - Generic ESP32 devkit + SX1276 (`esp32_mqtt_gateway`)
+
+For the Seeed Studio board:
+
+```bash
+pio run -e xiao_esp32s3_sx1262 -t upload
+pio device monitor -b 115200
+```
 
 RAK (nRF52-based, e.g., RAK 4631) is planned; requires porting WiFi/time/MQTT stack and RadioLib pins for that platform. UF2 output will be available after porting.
 
