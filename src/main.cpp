@@ -28,6 +28,8 @@
 // LoRa radio object
 #ifdef RAK4631_ETH
 SX1262 radio = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
+#elif defined(XIAO_ESP32S3_SX1262)
+SX1262 radio = new Module(LORA_CS, LORA_DIO1, LORA_RST, LORA_BUSY);
 #elif defined(HELTEC_V3)
 SX1262 radio = new Module(LORA_CS, LORA_DIO0, LORA_RST, LORA_BUSY);
 #else
@@ -348,6 +350,22 @@ void setupLoRa()
         8);
     // Enable DIO2 RF switch control and DIO3 TCXO if needed (defaults okay for WisBlock)
     radio.setDio2AsRfSwitch(true);
+#elif defined(XIAO_ESP32S3_SX1262)
+    state = radio.begin(
+        config.lora.frequency,
+        config.lora.bandwidth,
+        config.lora.spreadingFactor,
+        config.lora.codingRate,
+        config.lora.syncWord,
+        config.lora.txPower,
+        8,
+        1.8F,
+        false);
+    if (state == RADIOLIB_ERR_NONE)
+    {
+        // The Wio-SX1262 module uses DIO2 for its RF switch.
+        state = radio.setDio2AsRfSwitch(true);
+    }
 #elif defined(HELTEC_V3)
     state = radio.begin(
         config.lora.frequency,

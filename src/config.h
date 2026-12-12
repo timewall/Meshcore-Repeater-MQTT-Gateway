@@ -40,6 +40,19 @@
     #define LORA_DIO0 14
     #define LORA_DIO1 -1
     #define LORA_BUSY 13
+#elif defined(XIAO_ESP32S3_SX1262)
+    // Seeed Studio XIAO ESP32S3 + LoRa32 SX1262
+    #define LORA_SCK 7
+    #define LORA_MISO 8
+    #define LORA_MOSI 9
+    #define LORA_CS 41
+    #define LORA_RST 42
+    #define LORA_DIO1 39
+    #define LORA_BUSY 40
+    #define LORA_RF_SWITCH 38
+    // Optional status button and LED
+    #define BOARD_BUTTON_PIN 21
+    #define BOARD_LED_PIN 48
 #elif defined(LILYGO_LORA32_V21)
     // LilyGo LoRa32 V2.1_1.6
     #define LORA_SCK 5
